@@ -1,0 +1,10 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# QRB2210 eMMC layout with the smaller Arduino userdata partition.
+storage:
+  - type: emmc
+    grow-last-partition: true
+    partitions:
+      - include: firmware/qrb2210-edk2.yaml
+      - include: hlos/qrb2210-arduino-hlos.yaml

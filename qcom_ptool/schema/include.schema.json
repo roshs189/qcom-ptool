@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "https://github.com/qualcomm-linux/qcom-ptool/include.schema.json",
     "title": "qcom-ptool shared partition fragment",
-    "description": "A reusable partition group under platforms/_common/, pulled into a storage via 'includes:'. May itself pull in further fragments.",
+    "description": "A reusable partition group composed by flavors via 'includes:' or an in-place 'include:' directive. May itself pull in further fragments; references are relative to the referencing file.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
@@ -29,6 +29,9 @@
                     "active": {"type": "boolean"},
                     "successful": {"type": "boolean"},
                     "unbootable": {"type": "boolean"},
+                    "gptprio-priority": {"type": "integer", "minimum": 0, "maximum": 15},
+                    "gptprio-tries-left": {"type": "integer", "minimum": 0, "maximum": 15},
+                    "gptprio-successful": {"type": "boolean"},
                     "unique-guid": {"type": "string", "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"},
                     "sparse": {"type": "boolean"},
                     "lun": {"type": "integer", "minimum": 0},

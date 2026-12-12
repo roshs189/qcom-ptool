@@ -1,0 +1,12 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Shikra SD card layout: single partition list with CDT before HLOS.
+storage:
+  - type: emmc
+    grow-last-partition: true
+    partitions:
+      - include: firmware/shikra-firmware.yaml
+      - include: hlos/shikra-persist.yaml
+      - include: firmware/shikra-cdt.yaml
+      - include: hlos/shikra-hlos.yaml

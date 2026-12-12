@@ -1,0 +1,33 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Talos-family (qcs615) per-LUN UFS layout, composed from the shared
+# partition sets under firmware/ and hlos/. The XBL set populates both
+# boot LUNs.
+storage:
+  - type: ufs
+    grow-last-partition: true
+    luns:
+      - lun: 0              # last partition (rootfs) grows
+        partitions:
+          - include: hlos/talos-hlos.yaml
+      - lun: 1
+        grow: false
+        partitions:
+          - include: firmware/talos-xbl.yaml
+      - lun: 2
+        grow: false
+        partitions:
+          - include: firmware/talos-xbl.yaml
+      - lun: 3
+        grow: false
+        partitions:
+          - include: firmware/talos-cdt.yaml
+      - lun: 4
+        grow: false
+        partitions:
+          - include: firmware/talos-firmware.yaml
+      - lun: 5
+        grow: false
+        partitions:
+          - include: hlos/talos-persist.yaml

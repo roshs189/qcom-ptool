@@ -1,70 +1,75 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
 # SPDX-License-Identifier: BSD-3-Clause
 """
-``qcom-ptool show`` - print a board's fully-resolved spec.
+``qcom-ptool show`` - print fully-resolved configurations.
 
-Derived boards and heavy ``includes:`` use make the effective partition
-layout impossible to read from a single file. This subcommand resolves all
-``extends`` / ``includes`` / variant overlays and prints the result as YAML,
-so reviewers and integrators can see exactly what will be emitted without
-chasing the composition chain by hand.
+A configuration composes a board with a flavor that may extend other
+flavors and include shared fragments, so the effective partition layout
+cannot be read from a single file. This subcommand takes the same
+arguments as ``build``, resolves the composition and prints the result as
+YAML, so reviewers and integrators can see exactly what will be emitted
+without chasing it by hand. With ``-o`` it lists instead where ``build``
+would write each storage and contents.xml.
 """
 
 from __future__ import annotations
 
-import getopt
+import argparse
+import os
 import sys
-from typing import NoReturn
 
 import yaml  # type: ignore[import-untyped]
 
-from qcom_ptool.board import resolve_board
+from qcom_ptool.board import Configuration
+from qcom_ptool.build import add_target_arguments, check_target, resolve_target
+from qcom_ptool.contents_yaml import contents_paths
+
+NAME = "show"
 
 
-def usage() -> NoReturn:
-    print(
-        "\n\tUsage: %s --board <board.yaml> [--hlos <name>] "
-        "[--boot-fw <name>] [--root <dir>]\n" % sys.argv[0]
+def _document(config: Configuration) -> dict[str, object]:
+    document = dict(config)
+    if document.get("contents") is None:
+        del document["contents"]
+    return document
+
+
+def output_paths(targets: list[tuple[str, Configuration]], outdir: str) -> list[str]:
+    """What build writes: one directory per storage, then contents.xml."""
+    paths = []
+    for prefix, config in targets:
+        base = os.path.join(outdir, prefix)
+        paths += [os.path.join(base, s["id"], "") for s in config["storage"]]
+        pair = contents_paths(config)
+        if pair is not None:
+            paths.append(os.path.join(base, pair[0]))
+    # Forward slashes on every host: the list is read by scripts and make.
+    return [path.replace(os.sep, "/") for path in paths]
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    parser = subparsers.add_parser(
+        NAME,
+        help="print resolved configurations, or with -o the paths build writes",
+        description="Print the resolved configurations as YAML, or with -o the "
+        "paths build -o would write.",
     )
-    sys.exit(1)
+    add_target_arguments(parser, "list the directories and files build -o OUTDIR writes")
+    parser.set_defaults(run=run)
 
 
-def main(argv: list[str] | None = None) -> int:
-    if argv is None:
-        argv = sys.argv
-
-    board_file: str | None = None
-    root: str | None = None
-    hlos: str | None = None
-    boot_fw: str | None = None
-
+def run(args: argparse.Namespace) -> int:
+    check_target(args)
     try:
-        opts, _rem = getopt.getopt(argv[1:], "", ["board=", "hlos=", "boot-fw=", "root="])
-        for opt, arg in opts:
-            if opt == "--board":
-                board_file = arg
-            elif opt == "--hlos":
-                hlos = arg
-            elif opt == "--boot-fw":
-                boot_fw = arg
-            elif opt == "--root":
-                root = arg
-    except Exception as argerr:
-        print(str(argerr))
-        usage()
-
-    if board_file is None:
-        usage()
-
-    try:
-        board = resolve_board(board_file, root=root, hlos=hlos, boot_fw=boot_fw)
+        targets = resolve_target(args)
     except Exception as e:
-        print("Error: ", e)
+        print("error: %s" % e, file=sys.stderr)
         return 1
 
-    yaml.safe_dump(dict(board), sys.stdout, sort_keys=False, default_flow_style=False)
+    if args.outdir is not None:
+        print("\n".join(output_paths(targets, args.outdir)))
+        return 0
+    yaml.safe_dump_all(
+        [_document(c) for _, c in targets], sys.stdout, sort_keys=False, default_flow_style=False
+    )
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
